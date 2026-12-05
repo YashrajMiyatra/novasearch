@@ -5,7 +5,9 @@ Formula: RRF_score(d) = sum(1 / (k + rank(d)))
 """
 
 from collections import defaultdict
-from typing import Any, Dict, List
+import math
+from typing import Any, Dict, List, Optional, Sequence
+from .jaccard import token_jaccard
 
 
 def reciprocal_rank_fusion(
@@ -49,5 +51,85 @@ def reciprocal_rank_fusion(
             "text": info.get("text", ""),
             "metadata": info.get("metadata", {}),
         })
+
+    return results
+
+
+def _cosine_similarity(vec_a: Sequence[float], vec_b: Sequence[float]) -> float:
+    dot = sum(a * b for a, b in zip(vec_a, vec_b))
+    norm_a = math.sqrt(sum(a * a for a in vec_a))
+    norm_b = math.sqrt(sum(b * b for b in vec_b))
+    if norm_a == 0.0 or norm_b == 0.0:
+        return 0.0
+    return dot / (norm_a * norm_b)
+
+
+def maximal_marginal_relevance(
+    candidates: List[Dict[str, Any]],
+    top_k: int = 10,
+    lambda_mult: float = 0.5,
+    score_key: str = "score",
+    embeddings: Optional[Dict[str, Sequence[float]]] = None,
+) -> List[Dict[str, Any]]:
+    """
+    Re-ranks search candidates using Maximal Marginal Relevance (Carbonell & Goldstein, 1998)
+    to balance query relevance with result diversity:
+        MMR = argmax [ lambda * Rel(d) - (1 - lambda) * max_{d_j in Selected} Sim(d, d_j) ]
+
+    Uses dense vector cosine similarity when `embeddings` are provided, or falls back to
+    lexical token Jaccard similarity on `text`.
+    """
+    if not (0.0 <= lambda_mult <= 1.0):
+        raise ValueError(f"lambda_mult must be in [0.0, 1.0], got {lambda_mult}")
+    if top_k <= 0 or not candidates:
+        return []
+
+    raw_scores = [float(item.get(score_key, item.get("rrf_score", 0.0))) for item in candidates]
+    max_score = max(raw_scores)
+    min_score = min(raw_scores)
+    score_span = max_score - min_score
+
+    def _norm_rel(idx: int) -> float:
+        if score_span == 0.0:
+            return 1.0
+        return (raw_scores[idx] - min_score) / score_span
+
+    def _pair_sim(idx_a: int, idx_b: int) -> float:
+        doc_a = candidates[idx_a]
+        doc_b = candidates[idx_b]
+        id_a = doc_a.get("id", str(idx_a))
+        id_b = doc_b.get("id", str(idx_b))
+        if embeddings is not None and id_a in embeddings and id_b in embeddings:
+            return _cosine_similarity(embeddings[id_a], embeddings[id_b])
+        return token_jaccard(doc_a.get("text", ""), doc_b.get("text", ""))
+
+    remaining = list(range(len(candidates)))
+    selected_indices: List[int] = []
+    results: List[Dict[str, Any]] = []
+
+    target_count = min(top_k, len(candidates))
+    while remaining and len(selected_indices) < target_count:
+        best_idx = remaining[0]
+        best_mmr = float("-inf")
+
+        for idx in remaining:
+            rel = _norm_rel(idx)
+            if not selected_indices:
+                redundancy = 0.0
+            else:
+                redundancy = max(_pair_sim(idx, sel_idx) for sel_idx in selected_indices)
+
+            mmr_score = lambda_mult * rel - (1.0 - lambda_mult) * redundancy
+            if mmr_score > best_mmr:
+                best_mmr = mmr_score
+                best_idx = idx
+
+        selected_indices.append(best_idx)
+        remaining.remove(best_idx)
+
+        chosen = dict(candidates[best_idx])
+        chosen["mmr_score"] = round(best_mmr, 6)
+        chosen["rank"] = len(results) + 1
+        results.append(chosen)
 
     return results
