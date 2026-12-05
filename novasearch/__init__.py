@@ -7,7 +7,7 @@ __version__ = "1.0.0"
 from .engine import NovaEngine
 from .bm25 import BM25Index, BM25PlusIndex, BM25FIndex
 from .vector_index import VectorIndex
-from .fusion import reciprocal_rank_fusion
+from .fusion import reciprocal_rank_fusion, maximal_marginal_relevance
 from .crawler import FileCrawler
 from .highlighter import highlight_snippets
 from .tokenizer import tokenize, NgramTokenizer, StopwordFilter
@@ -33,6 +33,7 @@ __all__ = [
     "BM25FIndex",
     "VectorIndex",
     "reciprocal_rank_fusion",
+    "maximal_marginal_relevance",
     "FileCrawler",
     "highlight_snippets",
     "tokenize",
