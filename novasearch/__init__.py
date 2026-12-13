@@ -25,6 +25,7 @@ from .synonyms import SynonymFilter
 from .phonetic import SoundexFilter
 from .stemmer import PorterStemmer
 from .automaton import LevenshteinAutomaton
+from .tfidf import TFIDFIndex
 
 __all__ = [
     "NovaEngine",
@@ -58,4 +59,5 @@ __all__ = [
     "SoundexFilter",
     "PorterStemmer",
     "LevenshteinAutomaton",
+    "TFIDFIndex",
 ]
