@@ -26,6 +26,7 @@ from .phonetic import SoundexFilter
 from .stemmer import PorterStemmer
 from .automaton import LevenshteinAutomaton
 from .tfidf import TFIDFIndex
+from .phrase import PhraseIndex
 
 __all__ = [
     "NovaEngine",
@@ -60,4 +61,5 @@ __all__ = [
     "PorterStemmer",
     "LevenshteinAutomaton",
     "TFIDFIndex",
+    "PhraseIndex",
 ]
