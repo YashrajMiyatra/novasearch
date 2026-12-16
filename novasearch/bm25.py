@@ -131,6 +131,55 @@ class BM25PlusIndex(BM25Index):
         return results
 
 
+class BM25LIndex(BM25Index):
+    """
+    BM25L Ranking Algorithm (Lv & Zhai, 2011).
+    Normalizes term frequency before applying delta shift and saturation,
+    preventing over-penalization of longer documents when multiple query terms match:
+        c = tf / (1 - b + b * (|d| / avgdl))
+        tf_norm = (k1 + 1) * (c + delta) / (k1 + c + delta)
+    """
+
+    def __init__(self, k1: float = 1.5, b: float = 0.75, delta: float = 0.5) -> None:
+        super().__init__(k1=k1, b=b)
+        self.delta = delta
+
+    def search(self, query: str, top_k: int = 10) -> List[Dict[str, Any]]:
+        query_terms = tokenize(query)
+        if not query_terms or self.corpus_size == 0 or top_k <= 0:
+            return []
+
+        scores: Dict[str, float] = defaultdict(float)
+
+        for term in query_terms:
+            if term not in self.inverted_index:
+                continue
+            idf = self._idf(term)
+            postings = self.inverted_index[term]
+
+            for doc_id, tf in postings.items():
+                doc_len = self.doc_lens[doc_id]
+                avg_len = self.avg_doc_len or 1.0
+                len_norm = 1.0 - self.b + self.b * (doc_len / avg_len)
+                c = tf / len_norm if len_norm > 0 else float(tf)
+                c_shifted = c + self.delta
+                term_score = idf * (((self.k1 + 1.0) * c_shifted) / (self.k1 + c_shifted))
+                scores[doc_id] += term_score
+
+        ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)[:top_k]
+        results = []
+        for rank, (doc_id, score) in enumerate(ranked, 1):
+            doc = self.docs[doc_id]
+            results.append({
+                "id": doc_id,
+                "score": round(score, 4),
+                "rank": rank,
+                "text": doc["text"],
+                "metadata": doc["metadata"],
+            })
+        return results
+
+
 class BM25FIndex:
     """
     Multi-field BM25F ranking algorithm (Robertson et al., 2004).
