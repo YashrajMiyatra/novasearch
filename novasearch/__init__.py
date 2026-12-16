@@ -33,6 +33,7 @@ from .stemmer import PorterStemmer
 from .automaton import LevenshteinAutomaton
 from .tfidf import TFIDFIndex
 from .phrase import PhraseIndex
+from .facets import FacetAggregator
 
 __all__ = [
     "NovaEngine",
@@ -73,4 +74,5 @@ __all__ = [
     "LevenshteinAutomaton",
     "TFIDFIndex",
     "PhraseIndex",
+    "FacetAggregator",
 ]
