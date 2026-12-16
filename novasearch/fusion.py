@@ -133,3 +133,97 @@ def maximal_marginal_relevance(
         results.append(chosen)
 
     return results
+
+
+from .bm25 import BM25Index
+from .vector_index import VectorIndex
+
+
+class HybridRetriever:
+    """Unified sparse-dense hybrid retriever combining BM25, VectorIndex, RRF, and optional MMR."""
+
+    def __init__(
+        self,
+        bm25_index: Optional[BM25Index] = None,
+        vector_index: Optional[VectorIndex] = None,
+        rrf_k: int = 60,
+        weight_bm25: float = 1.0,
+        weight_vector: float = 1.0,
+    ) -> None:
+        if rrf_k <= 0:
+            raise ValueError(f"rrf_k must be positive, got {rrf_k}")
+        self.bm25 = bm25_index if bm25_index is not None else BM25Index()
+        self.vector = vector_index if vector_index is not None else VectorIndex()
+        self.rrf_k = rrf_k
+        self.weight_bm25 = weight_bm25
+        self.weight_vector = weight_vector
+
+    def add_document(
+        self,
+        doc_id: str,
+        text: str,
+        vector: Optional[Sequence[float]] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        """Index a document into BM25 and optionally add its dense vector."""
+        self.bm25.add_document(doc_id, text, metadata=metadata)
+        if vector is not None:
+            self.vector.add_vector(doc_id, list(vector))
+
+    def search(
+        self,
+        query_text: Optional[str] = None,
+        query_vector: Optional[Sequence[float]] = None,
+        top_k: int = 10,
+        candidate_k: Optional[int] = None,
+        use_mmr: bool = False,
+        lambda_mult: float = 0.5,
+        weight_bm25: Optional[float] = None,
+        weight_vector: Optional[float] = None,
+    ) -> List[Dict[str, Any]]:
+        """Run hybrid sparse+dense retrieval with Reciprocal Rank Fusion and optional MMR reranking."""
+        if top_k <= 0:
+            return []
+        if not query_text and query_vector is None:
+            return []
+
+        fetch_k = candidate_k if candidate_k is not None else max(top_k * 2, top_k)
+        if fetch_k < top_k:
+            fetch_k = top_k
+
+        bm25_results = self.bm25.search(query_text, top_k=fetch_k) if query_text else []
+        vector_results = (
+            self.vector.search(list(query_vector), top_k=fetch_k)
+            if query_vector is not None
+            else []
+        )
+
+        w_bm25 = self.weight_bm25 if weight_bm25 is None else weight_bm25
+        w_vec = self.weight_vector if weight_vector is None else weight_vector
+
+        fused = reciprocal_rank_fusion(
+            bm25_results=bm25_results,
+            vector_results=vector_results,
+            k=self.rrf_k,
+            top_n=fetch_k if use_mmr else top_k,
+            weight_bm25=w_bm25,
+            weight_vector=w_vec,
+        )
+
+        for entry in fused:
+            doc = self.bm25.docs.get(entry["id"])
+            if doc is not None:
+                entry.setdefault("text", doc.get("text", ""))
+                entry.setdefault("metadata", doc.get("metadata", {}))
+
+        if use_mmr:
+            embeddings = self.vector.vectors if self.vector.vectors else None
+            return maximal_marginal_relevance(
+                fused,
+                top_k=top_k,
+                lambda_mult=lambda_mult,
+                score_key="rrf_score",
+                embeddings=embeddings,
+            )
+
+        return fused[:top_k]
