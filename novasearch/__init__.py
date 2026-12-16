@@ -11,7 +11,13 @@ from .fusion import reciprocal_rank_fusion, maximal_marginal_relevance
 from .crawler import FileCrawler
 from .highlighter import highlight_snippets
 from .tokenizer import tokenize, NgramTokenizer, StopwordFilter
-from .metrics import compute_mrr, compute_ndcg_at_k
+from .metrics import (
+    compute_mrr,
+    compute_ndcg_at_k,
+    compute_precision_at_k,
+    compute_recall_at_k,
+    compute_map,
+)
 from .chunker import RecursiveTextSplitter, TextChunk
 from .query_expansion import QueryExpander
 from .filter import MetadataFilter
@@ -44,6 +50,9 @@ __all__ = [
     "StopwordFilter",
     "compute_mrr",
     "compute_ndcg_at_k",
+    "compute_precision_at_k",
+    "compute_recall_at_k",
+    "compute_map",
     "RecursiveTextSplitter",
     "TextChunk",
     "QueryExpander",
