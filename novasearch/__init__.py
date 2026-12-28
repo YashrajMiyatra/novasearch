@@ -34,6 +34,7 @@ from .automaton import LevenshteinAutomaton
 from .tfidf import TFIDFIndex
 from .phrase import PhraseIndex
 from .facets import FacetAggregator
+from .persistence import IndexSnapshot
 
 __all__ = [
     "NovaEngine",
@@ -75,4 +76,5 @@ __all__ = [
     "TFIDFIndex",
     "PhraseIndex",
     "FacetAggregator",
+    "IndexSnapshot",
 ]
