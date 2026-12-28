@@ -35,6 +35,7 @@ from .tfidf import TFIDFIndex
 from .phrase import PhraseIndex
 from .facets import FacetAggregator
 from .persistence import IndexSnapshot
+from .corpus_stats import CorpusStats
 
 __all__ = [
     "NovaEngine",
@@ -77,4 +78,5 @@ __all__ = [
     "PhraseIndex",
     "FacetAggregator",
     "IndexSnapshot",
+    "CorpusStats",
 ]
