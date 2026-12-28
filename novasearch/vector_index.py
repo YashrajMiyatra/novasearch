@@ -17,6 +17,14 @@ class VectorIndex:
         self.vectors[doc_id] = vector
         self.norms[doc_id] = norm
 
+    def delete_vector(self, doc_id: str) -> bool:
+        """Removes a stored document embedding vector if present."""
+        if doc_id not in self.vectors:
+            return False
+        del self.vectors[doc_id]
+        self.norms.pop(doc_id, None)
+        return True
+
     def search(self, query_vector: List[float], top_k: int = 10) -> List[Dict[str, Any]]:
         q_norm = math.sqrt(sum(x * x for x in query_vector))
         if q_norm == 0 or not self.vectors:

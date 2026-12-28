@@ -29,6 +29,9 @@ class BM25Index:
         self.docs: Dict[str, Dict[str, Any]] = {}
 
     def add_document(self, doc_id: str, text: str, metadata: Dict[str, Any] = None) -> None:
+        if doc_id in self.docs:
+            self.delete_document(doc_id)
+
         tokens = tokenize(text)
         doc_len = len(tokens)
         self.doc_lens[doc_id] = doc_len
@@ -44,6 +47,30 @@ class BM25Index:
 
         self.corpus_size = len(self.docs)
         self.avg_doc_len = sum(self.doc_lens.values()) / max(self.corpus_size, 1)
+
+    def delete_document(self, doc_id: str) -> bool:
+        """Removes a document and cleans up stale inverted index postings."""
+        if doc_id not in self.docs:
+            return False
+
+        old_tokens = tokenize(self.docs[doc_id]["text"])
+        for term in set(old_tokens):
+            postings = self.inverted_index.get(term)
+            if postings is not None:
+                postings.pop(doc_id, None)
+                if not postings:
+                    self.inverted_index.pop(term, None)
+
+        del self.docs[doc_id]
+        del self.doc_lens[doc_id]
+        self.corpus_size = len(self.docs)
+        self.avg_doc_len = sum(self.doc_lens.values()) / max(self.corpus_size, 1)
+        return True
+
+    def update_document(self, doc_id: str, text: str, metadata: Dict[str, Any] = None) -> None:
+        """Atomically replaces a document's text and metadata in the BM25 index."""
+        self.delete_document(doc_id)
+        self.add_document(doc_id, text, metadata=metadata)
 
     def _idf(self, term: str) -> float:
         """Robertson-Spärck Jones IDF calculation with floor."""

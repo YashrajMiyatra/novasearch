@@ -27,6 +27,23 @@ class NovaEngine:
         if vector is not None:
             self.vector_index.add_vector(doc_id, vector)
 
+    def delete_document(self, doc_id: str) -> bool:
+        """Deletes a document from both the BM25 and vector indexes."""
+        removed_bm25 = self.bm25.delete_document(doc_id)
+        removed_vec = self.vector_index.delete_vector(doc_id)
+        return removed_bm25 or removed_vec
+
+    def update_document(
+        self,
+        doc_id: str,
+        text: str,
+        vector: Optional[List[float]] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        """Updates document text, metadata, and optional vector in the search engine."""
+        self.delete_document(doc_id)
+        self.index_document(doc_id, text, vector=vector, metadata=metadata)
+
     def crawl_and_index(self, directory_path: str) -> int:
         crawler = FileCrawler(directory_path)
         docs = crawler.crawl(on_document=self.bm25.add_document)
