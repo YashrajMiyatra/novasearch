@@ -237,6 +237,9 @@ class BM25FIndex:
         self.docs: Dict[str, Dict[str, Any]] = {}
 
     def add_document(self, doc_id: str, fields: Dict[str, str], metadata: Optional[Dict[str, Any]] = None) -> None:
+        if doc_id in self.docs:
+            self.delete_document(doc_id)
+
         self.docs[doc_id] = {
             "id": doc_id,
             "fields": fields,
@@ -253,6 +256,33 @@ class BM25FIndex:
 
         self.corpus_size = len(self.docs)
         self._recompute_avg_field_lens()
+
+    def delete_document(self, doc_id: str) -> bool:
+        """Removes a multi-field document and cleans up stale field postings."""
+        if doc_id not in self.docs:
+            return False
+
+        old_fields = self.docs[doc_id]["fields"]
+        for field, text in old_fields.items():
+            self.doc_field_lens[field].pop(doc_id, None)
+            for term in set(tokenize(text or "")):
+                doc_postings = self.inverted_index.get(term)
+                if doc_postings is not None:
+                    doc_postings.pop(doc_id, None)
+                    if not doc_postings:
+                        self.inverted_index.pop(term, None)
+
+        del self.docs[doc_id]
+        self.corpus_size = len(self.docs)
+        self._recompute_avg_field_lens()
+        return True
+
+    def update_document(
+        self, doc_id: str, fields: Dict[str, str], metadata: Optional[Dict[str, Any]] = None
+    ) -> None:
+        """Atomically replaces multi-field document contents and metadata."""
+        self.delete_document(doc_id)
+        self.add_document(doc_id, fields, metadata=metadata)
 
     def _recompute_avg_field_lens(self) -> None:
         for field, doc_lens in self.doc_field_lens.items():
