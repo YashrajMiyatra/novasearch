@@ -113,6 +113,10 @@ class BM25Index:
             })
         return results
 
+    def search_batch(self, queries: List[str], top_k: int = 10) -> Dict[str, List[Dict[str, Any]]]:
+        """Executes multiple search queries against the index and maps query -> ranked results."""
+        return {q: self.search(q, top_k=top_k) for q in queries}
+
 
 class BM25PlusIndex(BM25Index):
     """
@@ -335,3 +339,7 @@ class BM25FIndex:
                 "metadata": doc["metadata"],
             })
         return results
+
+    def search_batch(self, queries: List[str], top_k: int = 10) -> Dict[str, List[Dict[str, Any]]]:
+        """Executes multiple multi-field queries and maps query -> ranked results."""
+        return {q: self.search(q, top_k=top_k) for q in queries}

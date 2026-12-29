@@ -88,3 +88,19 @@ class NovaEngine:
 
         else:
             raise ValueError(f"Unknown mode: {mode}. Choose 'hybrid', 'bm25', or 'vector'.")
+
+    def search_batch(
+        self,
+        queries: List[str],
+        query_vectors: Optional[List[Optional[List[float]]]] = None,
+        mode: str = "hybrid",
+        top_k: int = 10,
+    ) -> List[List[Dict[str, Any]]]:
+        """Executes batch searches over a list of queries with optional paired query vectors."""
+        if query_vectors is not None and len(query_vectors) != len(queries):
+            raise ValueError("query_vectors length must match queries length")
+        vectors = query_vectors if query_vectors is not None else [None] * len(queries)
+        return [
+            self.search(q, query_vector=vec, mode=mode, top_k=top_k)
+            for q, vec in zip(queries, vectors)
+        ]
