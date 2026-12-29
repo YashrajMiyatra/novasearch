@@ -23,7 +23,7 @@ Standard keyword search engines (like basic TF-IDF) fail on synonyms and intent.
 1. **Okapi BM25 Lexical Ranking**: Robertson-Spärck Jones IDF with term frequency saturation ($k_1$) and document length normalization ($b$).
 2. **Dense Vector Semantic Matching**: Cosine similarity matching across high-dimensional embeddings.
 3. **Reciprocal Rank Fusion (RRF)**: Merges lexical and vector ranking lists without requiring score normalization or weights.
-4. **Local Crawler & Highlighter**: Auto-indexes directories of Markdown/code/text files and extracts colorized matching excerpts.
+4. **Local Crawler, Mutations & Diagnostics**: Directory crawler, snippet highlighting, `delete_document`/`update_document`, JSON `IndexSnapshot` persistence, `FacetAggregator`, and `CorpusStats` OOV diagnostics.
 5. **Zero External Dependencies**: Pure standard library Python 3.
 
 ```mermaid
@@ -88,7 +88,7 @@ Where:
 
 ## 🧪 Testing
 
-Run the automated test suite:
+Run the automated test suite (**106 unit tests passing**):
 ```bash
 python3 -m unittest discover -s tests -v
 ```
