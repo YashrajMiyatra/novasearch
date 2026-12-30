@@ -36,6 +36,7 @@ from .phrase import PhraseIndex
 from .facets import FacetAggregator
 from .persistence import IndexSnapshot
 from .corpus_stats import CorpusStats
+from .cache import QueryCache
 
 __all__ = [
     "NovaEngine",
@@ -79,4 +80,5 @@ __all__ = [
     "FacetAggregator",
     "IndexSnapshot",
     "CorpusStats",
+    "QueryCache",
 ]
