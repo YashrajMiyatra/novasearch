@@ -38,6 +38,7 @@ from .persistence import IndexSnapshot
 from .corpus_stats import CorpusStats
 from .cache import QueryCache
 from .dedup import SimHashDeduplicator
+from .minhash import MinHashDeduplicator
 
 __all__ = [
     "NovaEngine",
@@ -83,4 +84,5 @@ __all__ = [
     "CorpusStats",
     "QueryCache",
     "SimHashDeduplicator",
+    "MinHashDeduplicator",
 ]
