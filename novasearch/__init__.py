@@ -39,6 +39,7 @@ from .corpus_stats import CorpusStats
 from .cache import QueryCache
 from .dedup import SimHashDeduplicator
 from .minhash import MinHashDeduplicator
+from .sliding_window import SlidingWindowChunker, WindowChunk
 
 __all__ = [
     "NovaEngine",
@@ -85,4 +86,6 @@ __all__ = [
     "QueryCache",
     "SimHashDeduplicator",
     "MinHashDeduplicator",
+    "SlidingWindowChunker",
+    "WindowChunk",
 ]
